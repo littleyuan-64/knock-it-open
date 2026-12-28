@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>敲开它：青瓷小兽</title>
+<meta name="claude:search" content="竖屏解压小游戏。敲碎一团泥壳，扫掉浮土，用金漆描好裂缝，唤醒里面的青瓷小兽。深红漆桌面、三维瓷器、合成音效。A tap-to-smash relaxing 3D game about excavating and repairing a celadon creature with kintsugi gold.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="css/font.css">
+<style>
+/* 漆 #2c100d  泥 #a98360  青瓷 #a9cdb9  金 #e3b45a  纸 #f3e9d8 */
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#2c100d;color:#f3e9d8;font-family:Knock,"Songti SC","Noto Serif CJK SC",serif;overscroll-behavior:none}
+body{position:fixed;inset:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.top{position:absolute;left:20px;right:12px;top:14px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+h1{font-size:22px;font-weight:700;letter-spacing:.08em}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:2px solid #e3b45a;outline-offset:2px}
+#snd{pointer-events:auto;min-width:64px;height:44px;font-size:15px;opacity:.8}
+#hint{position:absolute;left:24px;right:24px;bottom:19%;text-align:center;font-size:19px;line-height:1.5;pointer-events:none;transition:opacity .35s;text-shadow:0 1px 8px #1a0705}
+#say{position:absolute;left:0;right:0;top:15%;text-align:center;font-size:30px;font-weight:700;pointer-events:none;opacity:0;text-shadow:0 2px 14px #1a0705}
+#say.on{animation:say 1.3s ease-out}
+@keyframes say{0%{opacity:0;transform:scale(1.25)}12%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0}}
+#ring{position:absolute;width:92px;height:92px;margin:-46px 0 0 -46px;pointer-events:none;opacity:0;transform:rotate(-90deg)}
+#end{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;background:#210b09e6}
+#end.on{display:flex}
+#end img{height:min(68vh,calc(88vw*4/3));aspect-ratio:3/4;border-radius:3px;box-shadow:0 18px 50px #0008;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+#end p{font-size:15px;opacity:.8}
+#again{background:#a9cdb9;color:#1d2b25;font-size:19px;font-weight:700;height:52px;padding:0 38px;border-radius:26px}
+#again:active{background:#8fb9a3}
+@media(prefers-reduced-motion:reduce){#say.on{animation-timing-function:step-end}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="敲泥壳的游戏画面"></canvas>
+<div class="top"><h1>敲开它</h1><button id="snd" aria-pressed="true">声音开</button></div>
+<div id="say" role="status"></div>
+<svg id="ring" viewBox="0 0 92 92"><circle cx="46" cy="46" r="40" fill="none" stroke="#f3e9d8" stroke-opacity=".25" stroke-width="4"/><circle id="arc" cx="46" cy="46" r="40" fill="none" stroke="#e3b45a" stroke-width="5" stroke-dasharray="251.3" stroke-dashoffset="251.3" stroke-linecap="round"/></svg>
+<div id="hint">点一下泥壳</div>
+<div id="end"><img id="card" alt="你的青瓷小兽"><p>长按图片保存，看看朋友的手有多重</p><button id="again">再敲一只</button></div>
+<script src="js/three.js"></script>
+<script src="js/beast.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
