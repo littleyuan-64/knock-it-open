@@ -25,7 +25,12 @@ const G = { stage: 'boot', cracks: 0, taps: 0, heavies: 0, t: 0, scale: 1, freez
 
 /* ───────── 场景 ───────── */
 const canvas = $('c');
-const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+let renderer;
+try { renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch { // 降低要求再试一次，仍不行就告诉玩家
+  try { renderer = new T.WebGLRenderer({ canvas }); }
+  catch (e) { $('hint').textContent = '这个浏览器显示不了 3D 画面，请换一个浏览器打开'; $('snd').hidden = true; throw e; }
+}
 renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
 let dpr = Math.min(devicePixelRatio || 1, 2);
