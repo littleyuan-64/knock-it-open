@@ -133,11 +133,12 @@ patch(goldMat, 'attribute vec3 aOff;attribute float aGold;varying float vGo;unif
   }, G.uPulse = { uPulse: { value: 0 } });
 let cracks = [];
 function onSurf(p) { for (let i = 0; i < 3; i++) { const d = Beast.sdf(p.x, p.y, p.z), g = Beast.grad(p.x, p.y, p.z); p.x -= g[0] * d * .8; p.y -= g[1] * d * .8; p.z -= g[2] * d * .8; } return new V3(...Beast.grad(p.x, p.y, p.z, .02)); }
-function addCrack(at, power) {
+function addCrack(at, power, keepEyes = true) {
+  if (at.y < TUNE.floorY + .12) at.y = TUNE.floorY + .12;
   const lines = [], walk = (p, dir, len, w, depth) => {
     const pts = []; p = p.clone(); dir = dir.clone(); let turn = 0;
     for (let s = 0; s < len; s += .026) {
-      const n = onSurf(p); if (p.y < TUNE.floorY + .05 || eyes.some(e => e.g.position.distanceTo(p) < .15)) break;
+      const n = onSurf(p); if (p.y < TUNE.floorY + .05 || keepEyes && eyes.some(e => e.g.position.distanceTo(p) < .15)) break;
       pts.push({ p: p.clone(), n, w: w * (1 - .75 * s / len) + .0025 });
       if (Math.random() < .3) turn = rnd(-.75, .75); dir.applyAxisAngle(n, turn * .55); turn *= .5;
       dir.addScaledVector(n, -dir.dot(n)).normalize(); p.addScaledVector(dir, .026);
@@ -147,6 +148,7 @@ function addCrack(at, power) {
   };
   const n = onSurf(at), t0 = new V3(n.y, n.z, n.x).cross(n).normalize(), k = 3, a0 = rnd(6.28);
   for (let i = 0; i < k; i++) walk(at, t0.clone().applyAxisAngle(n, a0 + i * 6.283 / k + rnd(-.4, .4)), rnd(.26, .5) + power * .28, .0125, 0);
+  if (!lines.length) { if (keepEyes) addCrack(at, power, false); return; } // 正好敲在眼睛上
   const pos = [], off = [], nor = [], own = [], idx = [], pts = [], S = 6;
   for (const L of lines) L.forEach((q, i) => {
     const a = L[Math.max(0, i - 1)].p, b = L[Math.min(L.length - 1, i + 1)].p, side = b.clone().sub(a).cross(q.n).normalize(), base = pos.length / 3;
@@ -329,7 +331,7 @@ function brushAt(x, y, dt, v) {
 }
 function startGold() {
   G.spin = 0; if (!cracks.length) { say('一道裂都没有'); return wake(); }
-  G.stage = 'gold'; hint('沿着裂缝描，把它补成金色'); G.notes = 0; G.yawTo = G.yaw; faceCrack();
+  G.stage = 'gold'; hint('沿着裂缝描，把它补成金色'); G.notes = 0; G.idle = 0; G.yawTo = G.yaw; faceCrack();
 }
 function faceCrack() {
   let b = -1, by = G.yawTo; for (let i = 0; i < 24; i++) { const y = G.yaw + (i - 12) * .2618; let s = -Math.abs(i - 12) * .4; for (const c of cracks) if (!c.done) for (const q of c.pts) { const z = -q.n.x * Math.sin(y) + q.n.z * Math.cos(y); if (z > .35) s += z; } if (s > b) { b = s; by = y; } } G.yawTo = by;
@@ -337,7 +339,7 @@ function faceCrack() {
 function paint(x, y) {
   const h = pick(x, y); if (!h) return; let hit = 0;
   for (const c of cracks) { if (c.done) continue; let n = 0; for (const q of c.pts) { if (!q.to && q.p.distanceTo(h.p) < .17) { q.to = 1; hit++; } n += q.to; } if (n > c.pts.length * .62) { c.done = true; c.pts.forEach(q => q.to = 1); Snd.seal(); buzz(15); const w = c.pts[0].p.clone().applyMatrix4(pivot.matrixWorld); puff(w, 14, .8, .16, 1.1, [1, .74, .3], .9, .4); if (cracks.every(c => c.done)) { hint(''); G.stage = 'goldEnd'; G.wait = .9; } else setTimeout(faceCrack, 250); } }
-  if (hit) { G.gAcc = (G.gAcc || 0) + hit; if (G.gAcc > 5) { G.gAcc = 0; Snd.gold(G.notes++); } puff(h.p.clone().applyMatrix4(pivot.matrixWorld), 2, .35, .1, .7, [1, .76, .34], .9, .4); }
+  if (hit) { G.idle = 0; G.gAcc = (G.gAcc || 0) + hit; if (G.gAcc > 5) { G.gAcc = 0; Snd.gold(G.notes++); } puff(h.p.clone().applyMatrix4(pivot.matrixWorld), 2, .35, .1, .7, [1, .76, .34], .9, .4); }
 }
 function wake() { G.stage = 'wake'; hint(''); G.yawTo = Math.round(G.yaw / 6.28319) * 6.28319 - .28; G.wakeT = 0; G.glowTo = 1; G.zoomTo = .80; Snd.wake(); }
 
@@ -420,6 +422,11 @@ function step(real) {
   if (G.stage === 'fall') { G.fallT += dt; if (G.fallT > 1.5) startSweep(); }
   if (G.stage === 'sweep') { let n = 0; for (let i = 0; i < NV; i++) if (dirt[i] < .3) n++; G.clean = n / NV; if (G.clean > TUNE.sweepDone) { G.stage = 'blow'; G.wait = .8; hint(''); Snd.brush(.8); setTimeout(() => Snd.brush(0), 400); puff(new V3(0, .2, .7), 24, 1.6, .8, 1.1, [.62, .47, .34], .3, .5); } }
   if (G.stage === 'blow') { for (let i = 0; i < NV; i++) if (dirt[i] > 0) dirt[i] = Math.max(0, dirt[i] - real * 1.7); dirtAttr.needsUpdate = true; if ((G.wait -= real) < 0) { startGold(); } }
+  // 藏在缝隙里、描不到的裂纹：停 5 秒没进展就自动补上一道，保证不会卡关
+  if (G.stage === 'gold' && (G.idle += real) > 5) {
+    G.idle = 3.5; const c = cracks.find(c => !c.done); if (c) { c.done = true; c.pts.forEach(q => q.to = 1); Snd.seal(); }
+    if (cracks.every(c => c.done)) { hint(''); G.stage = 'goldEnd'; G.wait = .9; } else faceCrack();
+  }
   if (G.stage === 'goldEnd' && (G.wait -= real) < 0) wake();
   if (G.stage === 'wake') { G.wakeT += real; const t = G.wakeT; G.eye = t < 1.1 ? 0 : t < 1.35 ? (t - 1.1) * 2 : t < 1.5 ? .5 - (t - 1.35) * 3 : Math.min(1, (t - 1.5) * 5); if (t > 2.6 && t < 2.78) G.eye = Math.abs(t - 2.69) / .09; if (t > 1.7 && !G.said) { G.said = 1; say('它醒了'); puff(new V3(0, .5, .6), 26, 1.3, .13, 1.6, [1, .85, .55], .9, .5); } if (t > 4.3) finish(); }
   for (const e of eyes) { const show = dirt[e.near] < .35 && G.stage !== 'knock' && G.stage !== 'fall'; e.g.visible = show; e.e.scale.y = lerp(.012, .10, G.eye); e.hi.visible = G.eye > .55; mouth.visible = show; }
