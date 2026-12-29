@@ -1,6 +1,6 @@
 // 全部实时合成，不带音频文件
 const Snd = (() => {
-  let ac, out, wet, noise, brushG, brushF, on = true;
+  let ac, out, wet, noise, brushG, brushF, on = true, mat = { p: 1, glass: 0, body: 1 };
   const R = (a, b) => a + Math.random() * (b - a);
   function init() {
     if (ac) { if (ac.state !== 'running') ac.resume().catch(() => {}); return; }
@@ -24,19 +24,20 @@ const Snd = (() => {
     a.gain.setValueAtTime(.0001, t); a.gain.exponentialRampToValueAtTime(g, t + .003); a.gain.exponentialRampToValueAtTime(.0001, t + dur);
     o.connect(a).connect(out); if (rev) a.connect(wet); o.start(t); o.stop(t + dur + .02);
   }
-  const bell = (f, g, d, at = 0) => [[1, 1], [2.76, .5], [5.4, .25], [8.93, .12]].forEach(([m, k]) => tone(f * m, f * m, g * k, d / Math.sqrt(m), at));
+  const bell = (f, g, d, at = 0) => [[1, 1], [2.76, .5], [5.4, .25], [8.93, .12]].forEach(([m, k]) => f * m < 15000 && tone(f * m, f * m, g * k, d / Math.sqrt(m), at));
   return {
     init,
+    material(m) { mat = m; }, // 每种外壳的音高、脆响、厚度
     toggle() { on = !on; init(); if (out) out.gain.value = on ? .9 : 0; return on; },
     // thin: 0 厚壳发闷, 1 薄壳发脆
     knock(thin, pw) {
-      const p = R(.93, 1.07);
-      tone((130 + thin * 190) * p, (55 + thin * 90) * p, .55 + pw * .3, .16 + pw * .1);
+      const p = R(.93, 1.07) * mat.p; if (mat.glass) { bell(1900 * p * (1 + thin * .5), mat.glass * (.5 + thin * .5), .35); burst('highpass', 5200, .7, mat.glass * 1.6, .06, .01, 1); }
+      tone((130 + thin * 190) * p, (55 + thin * 90) * p, (.55 + pw * .3) * mat.body, .16 + pw * .1);
       burst('lowpass', 500 + thin * 2600, .8, .5 + pw * .35, .07 + pw * .06, 0, 1);
       burst('bandpass', (1100 + thin * 2300) * p, 2.5, .25 + thin * .35, .035);
       if (pw > .5) tone(70, 34, .7, .35);
     },
-    crumble(n = 6) { for (let i = 0; i < n; i++) burst('bandpass', R(500, 3200), R(1, 4), R(.08, .3), R(.03, .09), .02 + i * R(.015, .05), 1); },
+    crumble(n = 6) { for (let i = 0; i < n; i++) { if (mat.glass && i % 3 === 0) bell(R(1800, 4200), mat.glass * .5, .3, i * .03); burst('bandpass', R(500, 3200) * mat.p, R(1, 4), R(.08, .3), R(.03, .09), .02 + i * R(.015, .05), 1); } },
     ding() { bell(1350 * R(.97, 1.03), .16, 1.1); },
     crack() { burst('highpass', 3000, .7, .6, .05, 0, 1); burst('highpass', 4200, .7, .35, .04, .045, 1); bell(910, .2, .35); bell(977, .14, .3, .02); },
     collapse() { tone(80, 30, .8, .7); burst('lowpass', 420, .6, .7, .7, 0, 1); for (let i = 0; i < 26; i++) burst('bandpass', R(400, 2800), 2, R(.1, .32), R(.04, .12), R(0, .9), 1); },
@@ -44,6 +45,8 @@ const Snd = (() => {
     gold(i) { const s = [0, 2, 4, 7, 9]; const f = 523 * Math.pow(2, (s[i % 5] + 12 * (Math.floor(i / 5) % 2)) / 12); tone(f, f, .07, .5); tone(f * 2, f * 2, .03, .35); },
     seal() { [0, 7, 12].forEach((s, i) => bell(784 * Math.pow(2, s / 12), .09, 1, i * .07)); },
     wake() { [0, 4, 7, 9, 12, 16].forEach((s, i) => bell(523 * Math.pow(2, s / 12), .12, 2.2, i * .11)); tone(130, 130, .16, 2.6); tone(196, 196, .1, 2.6); },
+    stir() { burst('lowpass', 300, 1, .25, .12); burst('lowpass', 260, 1, .2, .12, .14); },
+    hop() { tone(220, 330, .12, .12); burst('lowpass', 400, 1, .2, .08, .1); },
     blip() { tone(880, 1320, .08, .12); }
   };
 })();
